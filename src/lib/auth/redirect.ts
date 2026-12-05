@@ -8,8 +8,10 @@ export function safeRedirectPath(value: unknown, fallback = "/dashboard"): strin
   if (typeof value !== "string" || !value.startsWith("/")) return fallback;
   try {
     const url = new URL(value, BASE);
-    if (url.origin !== BASE) return fallback;
-    return `${url.pathname}${url.search}${url.hash}`;
+    const path = `${url.pathname}${url.search}${url.hash}`;
+    // "/.//evil.example" normalises to "//evil.example", which is off-site.
+    if (url.origin !== BASE || path.startsWith("//")) return fallback;
+    return path;
   } catch {
     return fallback;
   }
