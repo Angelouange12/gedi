@@ -30,6 +30,7 @@ export function AppSidebar() {
           href="/dashboard"
           className="rounded-md px-1 outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
           aria-label="GEDI dashboard"
+          onClick={() => isMobile && setOpenMobile(false)}
         >
           <AppLogo className="group-data-[collapsible=icon]:[&>span:last-child]:hidden" />
         </Link>
