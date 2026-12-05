@@ -30,10 +30,12 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  // getClaims() validates the JWT signature. Never trust getSession() alone
-  // on the server, because its data comes straight from the cookie.
-  const { data } = await supabase.auth.getClaims();
-  const isSignedIn = Boolean(data?.claims?.sub);
+  // getUser() asks Supabase Auth whether the session is still active, so a
+  // session ended elsewhere (sign-out on all devices, password reset) is
+  // rejected immediately instead of when its access token expires. Never
+  // trust getSession() on the server: its data comes straight from the cookie.
+  const { data } = await supabase.auth.getUser();
+  const isSignedIn = Boolean(data?.user);
   const { pathname } = request.nextUrl;
 
   const decision = decideRouteAccess(pathname, isSignedIn);
