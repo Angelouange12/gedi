@@ -84,14 +84,11 @@ export async function requestPasswordReset(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email);
+  // Errors (including per-address cooldowns, which only happen for existing
+  // accounts) are hidden on purpose: the answer must not reveal whether the
+  // address has an account.
+  await supabase.auth.resetPasswordForEmail(parsed.data.email);
 
-  if (error && (error.status === 429 || error.code?.startsWith("over_"))) {
-    return { values: { email }, error: authErrorMessage(error, "") };
-  }
-
-  // Other errors are hidden on purpose: the answer must not reveal whether
-  // the address has an account.
   return {
     success: "If an account exists for this email, you will receive a link to reset your password in a few minutes.",
   };
