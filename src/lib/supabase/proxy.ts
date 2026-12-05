@@ -1,16 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { publicEnv } from "@/lib/env";
+import { decideRouteAccess } from "@/lib/auth/routes";
 import type { Database } from "@/types/database";
-
-// Routes that anyone can open without being signed in.
-const PUBLIC_PATHS = ["/", "/login", "/auth", "/api/health"];
-
-function isPublicPath(pathname: string) {
-  return PUBLIC_PATHS.some(
-    (path) => pathname === path || pathname.startsWith(`${path}/`),
-  );
-}
 
 // Runs before every matched request: refreshes the Supabase session cookie
 // and sends signed-out users to the login page.
@@ -38,20 +30,31 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  // getClaims() validates the JWT signature. Never trust getSession() alone
-  // on the server, because its data comes straight from the cookie.
-  const { data } = await supabase.auth.getClaims();
-  const isSignedIn = Boolean(data?.claims?.sub);
+  // getUser() asks Supabase Auth whether the session is still active, so a
+  // session ended elsewhere (sign-out on all devices, password reset) is
+  // rejected immediately instead of when its access token expires. Never
+  // trust getSession() on the server: its data comes straight from the cookie.
+  const { data } = await supabase.auth.getUser();
+  const isSignedIn = Boolean(data?.user);
   const { pathname } = request.nextUrl;
 
-  if (!isSignedIn && !isPublicPath(pathname)) {
-    if (pathname.startsWith("/api/")) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+  const decision = decideRouteAccess(pathname, isSignedIn);
+
+  if (decision.action === "unauthorized") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (decision.action === "redirect") {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.searchParams.set("next", pathname);
-    return NextResponse.redirect(url);
+    url.pathname = decision.pathname;
+    url.search = "";
+    if (decision.next) url.searchParams.set("next", decision.next);
+    for (const [key, value] of Object.entries(decision.query ?? {})) {
+      url.searchParams.set(key, value);
+    }
+    const redirect = NextResponse.redirect(url);
+    // Keep any refreshed session cookies on the redirect response.
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+    return redirect;
   }
 
   return response;
