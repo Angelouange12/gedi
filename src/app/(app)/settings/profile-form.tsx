@@ -29,6 +29,8 @@ export function ProfileForm({ profile }: { profile: Profile }) {
   }, [state]);
 
   const fieldErrors = state && !state.ok ? state.fieldErrors : undefined;
+  // React resets the form after an action; keep what the user typed on errors.
+  const values = state && !state.ok ? state.values : undefined;
   const errorFor = (name: string) =>
     fieldErrors?.[name]?.map((message) => ({ message }));
 
@@ -46,7 +48,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
           <Input
             id="fullName"
             name="fullName"
-            defaultValue={profile.full_name}
+            defaultValue={values?.fullName ?? profile.full_name}
             maxLength={200}
             required
             aria-invalid={Boolean(errorFor("fullName"))}
@@ -60,7 +62,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
             id="phone"
             name="phone"
             type="tel"
-            defaultValue={profile.phone ?? ""}
+            defaultValue={values?.phone ?? profile.phone ?? ""}
             maxLength={30}
             aria-invalid={Boolean(errorFor("phone"))}
           />
@@ -69,7 +71,11 @@ export function ProfileForm({ profile }: { profile: Profile }) {
 
         <Field>
           <FieldLabel htmlFor="preferredLanguage">Preferred language</FieldLabel>
-          <Select name="preferredLanguage" defaultValue={profile.preferred_language}>
+          <Select
+            key={values?.preferredLanguage ?? profile.preferred_language}
+            name="preferredLanguage"
+            defaultValue={values?.preferredLanguage ?? profile.preferred_language}
+          >
             <SelectTrigger id="preferredLanguage" className="w-full sm:w-60">
               <SelectValue />
             </SelectTrigger>
