@@ -6,7 +6,7 @@ describe("safeRedirectPath", () => {
     expect(safeRedirectPath("/documents?page=2")).toBe("/documents?page=2");
   });
 
-  it.each(["https://evil.example", "//evil.example", "/\\evil.example", "documents", null])(
+  it.each(["https://evil.example", "//evil.example", "/\\evil.example", "/\t/evil.example", "/\n/evil.example", "documents", null])(
     "falls back to the dashboard for %s",
     (value) => {
       expect(safeRedirectPath(value)).toBe("/dashboard");
