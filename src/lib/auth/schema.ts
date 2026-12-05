@@ -6,10 +6,12 @@ export const PASSWORD_MIN_LENGTH = 8;
 
 const email = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address"));
 
+// Supabase counts characters as Unicode code points and limits passwords to
+// 72 bytes of UTF-8, so measure the same way.
 const newPassword = z
   .string()
-  .min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters`)
-  .max(72, "Use at most 72 characters")
+  .refine((value) => [...value].length >= PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters`)
+  .refine((value) => new TextEncoder().encode(value).length <= 72, "This password is too long")
   .regex(/[A-Za-z]/, "Include at least one letter")
   .regex(/[0-9]/, "Include at least one number");
 

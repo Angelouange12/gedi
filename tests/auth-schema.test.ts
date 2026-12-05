@@ -24,6 +24,13 @@ describe("signUpSchema", () => {
     expect(result.success).toBe(false);
   });
 
+  it("measures length like Supabase (code points, max 72 UTF-8 bytes)", () => {
+    const emoji = "😀😀😀1a"; // 5 code points but 8 UTF-16 units
+    expect(signUpSchema.safeParse({ ...valid, password: emoji, confirmPassword: emoji }).success).toBe(false);
+    const long = "é".repeat(36) + "a1"; // 38 characters, 74 bytes
+    expect(signUpSchema.safeParse({ ...valid, password: long, confirmPassword: long }).success).toBe(false);
+  });
+
   it("rejects mismatched passwords on confirmPassword", () => {
     const result = signUpSchema.safeParse({ ...valid, confirmPassword: "Other-2026" });
     expect(result.success).toBe(false);
