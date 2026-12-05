@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -11,7 +12,10 @@ export type ActionResult =
 
 // Server Action: callable from forms, but it always runs on the server.
 // It re-checks the session and validates input; it never trusts the browser.
-export async function updateMyProfile(formData: FormData): Promise<ActionResult> {
+export async function updateMyProfile(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
   const user = await requireUser();
 
   const parsed = updateProfileSchema.safeParse({
@@ -38,5 +42,6 @@ export async function updateMyProfile(formData: FormData): Promise<ActionResult>
     .eq("id", user.id);
 
   if (error) return { ok: false, error: "Could not save your profile." };
+  revalidatePath("/", "layout");
   return { ok: true };
 }

@@ -13,6 +13,18 @@
   - `profiles` table with automatic creation on sign-up, RLS and column-level privileges.
   - Profile validation (zod), `getMyProfile()` query and `updateMyProfile()` server action.
   - `GET /api/health` endpoint.
+- Phase 1 (application foundation):
+  - shadcn/ui (Radix, Nova preset) + Lucide icons; navy/white/light-grey theme tokens.
+  - App shell: collapsible sidebar (mobile drawer), top bar with breadcrumb and user menu.
+  - Navigation config for all 15 modules with phase and availability status.
+  - Reusable components: PageHeader, DataTable, ConfirmDialog, StatusBadge,
+    loading skeletons, Coming-soon screen, error and 404 pages.
+  - Public landing page and sign-in page.
+  - Minimal real sign-in / sign-out (Supabase Auth) — pulled forward from Phase 2 because
+    the route guard requires it to view the app.
+  - Dashboard with real data only (account card, live Supabase status, modules table).
+  - Settings → My profile form (validated server action, toasts, field errors).
+  - `npm run user:create` script for local users.
 
 ## In progress
 
@@ -20,12 +32,13 @@
 
 ## Not started
 
-- Phase 1 UI (layout, sidebar, design system, shadcn/ui), Phase 2 login/logout/reset pages,
-  Phases 3–14.
+- Phase 2 remainder: password reset, auth email flows, auth error polish.
+- Phases 3–14.
 
 ## Known bugs / limitations
 
-- `/login` does not exist yet, so the redirect for protected routes lands on a 404.
+- No password reset or self-registration yet (Phase 2 / Phase 3).
+- Interface text is English only; French translation is not implemented yet.
 - No hosted Supabase project yet; everything runs locally.
 
 ## Database changes
@@ -35,13 +48,18 @@
 
 ## Tests performed
 
-- `npm test`: 12 passing (2 schema validation, 10 database security tests: auto profile
-  creation, own-profile read, cross-user read/update blocked, anonymous read blocked,
-  protected columns, direct insert/delete blocked, check constraints, cascade delete).
+- `npm test`: 18 passing (2 profile validation, 6 safe-redirect, 10 database security tests:
+  auto profile creation, own-profile read, cross-user read/update blocked, anonymous read
+  blocked, protected columns, direct insert/delete blocked, check constraints, cascade delete).
+- Browser check (Playwright, production build): signed-out redirect to `/login?next=…`, wrong
+  password error, sign-in redirects back to `next`, dashboard data, profile save + toast,
+  signed-in `/login` → `/dashboard`, mobile sidebar drawer, sign-out confirmation and
+  re-protection after sign-out.
 - `npm run typecheck`, `npm run lint`, `npm run build`: pass.
 - Manual: `/api/health` → 200; `/documents` signed out → 307 to `/login`; `/api/documents`
   signed out → 401.
 
 ## Next recommended step
 
-- Phase 1 UI foundation (layout, navigation, design system), then Phase 2 auth pages.
+- Phase 2: complete authentication (password reset, email flows, error states) and connect a
+  hosted Supabase project when you are ready.
