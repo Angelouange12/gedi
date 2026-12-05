@@ -1,36 +1,82 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GEDI — Gestion Électronique des Documents Intelligente
 
-## Getting Started
+GEDI is a multi-organisation Electronic Document Management System (EDMS) built with
+Next.js, TypeScript, Tailwind CSS and Supabase (PostgreSQL, Auth, Storage).
 
-First, run the development server:
+## Requirements
+
+- Node.js 22 or newer and npm
+- Docker (runs the local Supabase stack)
+
+## First-time setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run db:start          # starts local Supabase in Docker (first run downloads images)
+cp .env.example .env.local
+npx supabase status       # copy "Project URL", "Publishable" and "Secret" keys into .env.local
+npm run db:reset          # applies all migrations in supabase/migrations
+npm run dev               # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Check the backend: open http://localhost:3000/api/health. It should return
+`{"status":"ok","supabase":"ok"}`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Local tools started by `npm run db:start`:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Tool | URL | Use |
+| --- | --- | --- |
+| Supabase Studio | http://127.0.0.1:54323 | Browse tables, users, run SQL |
+| Mailpit | http://127.0.0.1:54324 | Read emails sent by local Auth |
+| API | http://127.0.0.1:54321 | Supabase REST/Auth/Storage API |
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` / `npm start` | Production build / run it |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript check |
+| `npm test` | Unit tests + database security tests (needs local Supabase running) |
+| `npm run db:start` / `db:stop` | Start / stop local Supabase |
+| `npm run db:reset` | Rebuild the LOCAL database from migrations (deletes local data) |
+| `npm run db:types` | Regenerate `src/types/database.ts` from the database schema |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+supabase/
+  config.jsonc            Local Supabase configuration (auth settings, ports)
+  migrations/             SQL schema changes, applied in filename order
+src/
+  proxy.ts                Runs before every request: refreshes session, protects routes
+  app/                    Pages and API routes (Next.js App Router)
+    api/health/route.ts   Public health check
+  lib/
+    env.ts                Validated public environment variables
+    env.server.ts         Validated secret environment variables (server only)
+    supabase/             Supabase clients: browser, server, admin, proxy
+    auth/session.ts       Who is the current user? (Data Access Layer)
+    profiles/             Profile validation, queries and server actions
+  types/database.ts       TypeScript types generated from the database
+tests/                    Vitest tests (tests/db = database security tests)
+```
 
-## Deploy on Vercel
+## Database changes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Never edit the database by hand in production. Create a migration:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npx supabase migration new <short_name>   # creates supabase/migrations/<timestamp>_<short_name>.sql
+npm run db:reset                         # apply locally
+npm run db:types                         # refresh TypeScript types
+npm test
+```
+
+## Security rules
+
+- `SUPABASE_SECRET_KEY` bypasses Row Level Security. It is only read in
+  `src/lib/env.server.ts` (guarded by `server-only`) and must never be exposed to the browser.
+- Every table has Row Level Security enabled. Access is denied unless a policy allows it.
+- Server code identifies the user with `getSessionUser()` / `requireUser()`, never with IDs sent by the browser.
