@@ -22,13 +22,18 @@ npm run dev               # http://localhost:3000
 Check the backend: open http://localhost:3000/api/health. It should return
 `{"status":"ok","supabase":"ok"}`.
 
-Create a local user to sign in (public registration arrives with organisation onboarding):
+Create an account at http://localhost:3000/signup. Local emails (account confirmation,
+password reset) are not really sent: open Mailpit at http://localhost:54324 to read them and
+click the link.
+
+To skip the email step, create an already-confirmed user:
 
 ```bash
 npm run user:create -- you@example.com 'A-strong-password' "Your Name"
 ```
 
-Then open http://localhost:3000/login.
+To use a hosted Supabase project instead of Docker, see
+[docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
 Local tools started by `npm run db:start`:
 
@@ -62,7 +67,7 @@ src/
   proxy.ts                Runs before every request: refreshes session, protects routes
   app/                    Pages and API routes (Next.js App Router)
     page.tsx              Public landing page
-    (auth)/login/         Sign-in page (route group: own layout, no sidebar)
+    (auth)/               Sign in, sign up, forgot/reset password, /auth/confirm (email links)
     (app)/                Signed-in area: sidebar + top bar layout and all modules
     api/health/route.ts   Public health check
   components/
@@ -75,10 +80,11 @@ src/
     env.ts                Validated public environment variables
     env.server.ts         Validated secret environment variables (server only)
     supabase/             Supabase clients: browser, server, admin, proxy
-    auth/                 Session helpers (Data Access Layer), sign-in/out actions
+    auth/                 Session helpers (Data Access Layer), auth actions, route rules
     profiles/             Profile validation, queries and server actions
   types/database.ts       TypeScript types generated from the database
 tests/                    Vitest tests (tests/db = database security tests)
+supabase/templates/       Auth email templates (confirmation, password reset)
 scripts/                  Local development scripts
 ```
 

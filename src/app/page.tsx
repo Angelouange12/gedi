@@ -40,9 +40,12 @@ export default function Home() {
             Upload, classify, store, search, preserve and govern documents in one
             secure, multi-organisation platform.
           </p>
-          <div className="mt-8">
+          <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild size="lg" className="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary/90">
               <Link href="/login">Sign in to GEDI</Link>
+            </Button>
+            <Button asChild size="lg" variant="outline" className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white">
+              <Link href="/signup">Create an account</Link>
             </Button>
           </div>
         </div>

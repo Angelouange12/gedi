@@ -1,16 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { publicEnv } from "@/lib/env";
+import { decideRouteAccess } from "@/lib/auth/routes";
 import type { Database } from "@/types/database";
-
-// Routes that anyone can open without being signed in.
-const PUBLIC_PATHS = ["/", "/login", "/auth", "/api/health"];
-
-function isPublicPath(pathname: string) {
-  return PUBLIC_PATHS.some(
-    (path) => pathname === path || pathname.startsWith(`${path}/`),
-  );
-}
 
 // Runs before every matched request: refreshes the Supabase session cookie
 // and sends signed-out users to the login page.
@@ -44,21 +36,23 @@ export async function updateSession(request: NextRequest) {
   const isSignedIn = Boolean(data?.claims?.sub);
   const { pathname } = request.nextUrl;
 
-  if (!isSignedIn && !isPublicPath(pathname)) {
-    if (pathname.startsWith("/api/")) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.searchParams.set("next", pathname);
-    return NextResponse.redirect(url);
-  }
+  const decision = decideRouteAccess(pathname, isSignedIn);
 
-  if (isSignedIn && pathname === "/login") {
+  if (decision.action === "unauthorized") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (decision.action === "redirect") {
     const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
+    url.pathname = decision.pathname;
     url.search = "";
-    return NextResponse.redirect(url);
+    if (decision.next) url.searchParams.set("next", decision.next);
+    for (const [key, value] of Object.entries(decision.query ?? {})) {
+      url.searchParams.set(key, value);
+    }
+    const redirect = NextResponse.redirect(url);
+    // Keep any refreshed session cookies on the redirect response.
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+    return redirect;
   }
 
   return response;
